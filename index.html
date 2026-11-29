@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hey</title>
+
+  <style>
+    @font-face {
+      font-family: "Pinyon Script";
+      src: url("PinyonScript-Regular.ttf") format("truetype");
+    }
+
+    body {
+      margin: 0;
+      background: #f2f2f2;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    /* Texto real para buscadores y lectores de pantalla (no se ve) */
+    h1 {
+      position: absolute;
+      left: -9999px;
+    }
+    /* Mensaje chiquito para saber qué imagen se cargó */
+    #aviso {
+      position: fixed;
+      left: 10px;
+      bottom: 10px;
+      margin: 0;
+      font: 12px Arial, sans-serif;
+      color: #555555;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Hey</h1>
+  <canvas id="lienzo"></canvas>
+  <p id="aviso"></p>
+
+  <script>
+    // ===== AJUSTES: cambialos y mirá qué pasa =====
+    const TEXTO = "hey";
+    const FUENTE = '"Pinyon Script", cursive';
+    const PESO = "400";
+    const ENGROSAR = 0.035; // más alto = trazo más grueso (0 = sin engrosar)
+    const DURACION = 2200;  // milisegundos que tarda cada estrella en llegar
+    const DENSIDAD = 30;    // más alto = más estrellas, más chicas
+
+    // El código prueba estos nombres en orden hasta encontrar tu estrella
+    const CANDIDATAS = [
+      "imagenes/Star.png",
+      "imagenes/star.png",
+      "imagenes/estrella.png",
+      "Star.png",
+      "star.png",
+      "estrella.png"
+    ];
+
+    const lienzo = document.getElementById("lienzo");
+    const ctx = lienzo.getContext("2d");
+
+    let estrellas = [];
+    let ancho = 0;
+    let alto = 0;
+    let tamEstrella = 20;
+    let inicio = 0;
+    let idFrame;
+    let temporizador;
+    let estrellaChica = null;
+
+    function avisar(texto) {
+      document.getElementById("aviso").textContent = texto;
+    }
+
+    // Hacemos una copia chica de tu estrella para que la animación vaya fluida
+    function prepararEstrella(img) {
+      const lado = 128;
+      estrellaChica = document.createElement("canvas");
+      estrellaChica.width = lado;
+      estrellaChica.height = lado;
+      estrellaChica.getContext("2d").drawImage(img, 0, 0, lado, lado);
+    }
+
+    // Plan B: una estrella dibujada por código, por si no se encuentra la imagen
+    function usarEstrellaDibujada() {
+      const lado = 128;
+      estrellaChica = document.createElement("canvas");
+      estrellaChica.width = lado;
+      estrellaChica.height = lado;
+      const c = estrellaChica.getContext("2d");
+      const degradado = c.createLinearGradient(0, 0, lado, lado);
+      degradado.addColorStop(0, "#ffffff");
+      degradado.addColorStop(0.5, "#555555");
+      degradado.addColorStop(1, "#cccccc");
+      c.fillStyle = degradado;
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const radio = i % 2 === 0 ? 60 : 26;
+        const angulo = (Math.PI / 5) * i - Math.PI / 2;
+        c.lineTo(64 + Math.cos(angulo) * radio, 64 + Math.sin(angulo) * radio);
+      }
+      c.closePath();
+      c.fill();
+      avisar("No encontré tu imagen. Probé: " + CANDIDATAS.join(", "));
+      empezar();
+    }
+
+    // Prueba una imagen candidata; si falla, pasa a la siguiente
+    function buscarImagen(i) {
+      if (i >= CANDIDATAS.length) {
+        usarEstrellaDibujada();
+        return;
+      }
+      const img = new Image();
+      img.onload = function () {
+        prepararEstrella(img);
+        avisar("Estrella cargada: " + CANDIDATAS[i]);
+        empezar();
+      };
+      img.onerror = function () {
+        buscarImagen(i + 1);
+      };
+      img.src = CANDIDATAS[i];
+    }
+
+    function suavizar(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function dibujarEstrella(x, y, tam, giro) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(giro);
+      ctx.drawImage(estrellaChica, -tam / 2, -tam / 2, tam, tam);
+      ctx.restore();
+    }
+
+    function crearEstrellas() {
+      const dpr = window.devicePixelRatio || 1;
+      ancho = window.innerWidth;
+      alto = window.innerHeight;
+
+      lienzo.width = ancho * dpr;
+      lienzo.height = alto * dpr;
+      lienzo.style.width = ancho + "px";
+      lienzo.style.height = alto + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Lienzo auxiliar: "escribimos" el texto para saber dónde caen las letras
+      const aux = document.createElement("canvas");
+      aux.width = ancho;
+      aux.height = alto;
+      const actx = aux.getContext("2d");
+
+      actx.font = PESO + " 100px " + FUENTE;
+      const medida = actx.measureText(TEXTO).width;
+      const tam = Math.min(100 * (ancho * 0.8) / medida, alto * 0.6);
+
+      actx.font = PESO + " " + tam + "px " + FUENTE;
+      actx.textAlign = "center";
+      actx.textBaseline = "middle";
+      actx.fillText(TEXTO, ancho / 2, alto / 2);
+
+      // Engrosamos el trazo para que las letras finas tengan más estrellas
+      if (ENGROSAR > 0) {
+        actx.lineWidth = tam * ENGROSAR;
+        actx.lineJoin = "round";
+        actx.strokeText(TEXTO, ancho / 2, alto / 2);
+      }
+
+      // Recorremos el lienzo y guardamos los puntos donde hay letra
+      const datos = actx.getImageData(0, 0, ancho, alto).data;
+      const paso = Math.max(5, Math.round(tam / DENSIDAD));
+      tamEstrella = paso * 2;
+
+      estrellas = [];
+      for (let y = 0; y < alto; y += paso) {
+        for (let x = 0; x < ancho; x += paso) {
+          const alfa = datos[(y * ancho + x) * 4 + 3];
+          if (alfa > 128) {
+            estrellas.push({
+              destinoX: x,
+              destinoY: y,
+              salidaX: Math.random() * ancho,
+              salidaY: Math.random() * alto,
+              giro: Math.random() * Math.PI * 2,
+              demora: Math.random() * 700
+            });
+          }
+        }
+      }
+    }
+
+    function animar(ahora) {
+      const tiempo = ahora - inicio;
+      ctx.clearRect(0, 0, ancho, alto);
+
+      for (const e of estrellas) {
+        const avance = Math.min(Math.max((tiempo - e.demora) / DURACION, 0), 1);
+        const k = suavizar(avance);
+        const x = e.salidaX + (e.destinoX - e.salidaX) * k;
+        const y = e.salidaY + (e.destinoY - e.salidaY) * k;
+        dibujarEstrella(x, y, tamEstrella * (0.5 + 0.5 * k), e.giro * (1 - k));
+      }
+
+      if (tiempo < DURACION + 800) {
+        idFrame = requestAnimationFrame(animar);
+      }
+    }
+
+    function empezar() {
+      if (!estrellaChica) return;
+      cancelAnimationFrame(idFrame);
+      crearEstrellas();
+      inicio = performance.now();
+      const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (menosMovimiento) {
+        animar(inicio + DURACION + 1000);
+      } else {
+        idFrame = requestAnimationFrame(animar);
+      }
+    }
+
+    // Esperamos a que la tipografía esté lista antes de arrancar
+    const cargaFuente = document.fonts
+      ? document.fonts.load(PESO + " 100px " + FUENTE, TEXTO)
+      : Promise.resolve();
+    cargaFuente.then(
+      function () { buscarImagen(0); },
+      function () { buscarImagen(0); }
+    );
+
+    lienzo.addEventListener("click", empezar);
+    window.addEventListener("resize", function () {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(empezar, 250);
+    });
+  </script>
+</body>
+</html>
