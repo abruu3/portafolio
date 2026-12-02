@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portadas</title>
+
+  <style>
+    @font-face {
+      font-family: "Pinyon Script";
+      src: url("PinyonScript-Regular.ttf") format("truetype");
+    }
+
+    /* ===== COLORES Y TAMAÑOS: cambialos acá ===== */
+    :root {
+      --void: #050b1a;
+      --nebula: #1a0a5a;
+      --purple: #6b4fa0;
+      --arctic: #001f4b;
+      --polar: #015792;
+      --seafoam: #80d8be;
+      --ancho: min(58vw, 340px, 46svh); /* tamaño de cada portada */
+      --separacion: 0.08;          /* espacio entre portadas (más = más separadas) */
+      --achicar: 0.16;             /* cuánto se achican las de los costados */
+      --giro-lateral: 0deg;        /* inclinación de los costados: 0 = derechas (probá 25deg si querés un poco) */
+      --tam-disco: 96%;            /* tamaño del disco comparado con la portada */
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--void);
+      font-family: Arial, sans-serif;
+    }
+
+    .escena {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 36px 0 28px;
+      overflow: hidden;
+    }
+
+    /* ===== TÍTULO ===== */
+    .encabezado {
+      margin-top: auto;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 20px;
+    }
+    h1 {
+      font-family: "Pinyon Script", cursive;
+      font-weight: 400;
+      font-size: clamp(48px, 9vw, 84px);
+      line-height: 1.1;
+      margin: 0;
+      color: var(--nebula);
+    }
+    .sub {
+      margin: 6px 0 0;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--purple);
+    }
+
+    /* ===== FILA DE PORTADAS ===== */
+    .carrusel {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    .pista {
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding: 40px 0 70px;
+    }
+    .pista::-webkit-scrollbar {
+      display: none;
+    }
+    /* Espacios a los costados para que la primera y la última puedan quedar al centro */
+    .pista::before,
+    .pista::after {
+      content: "";
+      flex: 0 0 calc(50% - var(--ancho) / 2);
+    }
+
+    .item {
+      position: relative;
+      display: block;
+      flex: 0 0 var(--ancho);
+      width: var(--ancho);
+      aspect-ratio: 1 / 1;
+      margin: 0 calc(var(--ancho) * var(--separacion));
+      scroll-snap-align: center;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      will-change: transform;
+      transition: opacity 0.4s ease;
+    }
+    .pista.hay-abierto .item:not(.abierto) {
+      opacity: 0.3;
+    }
+    .item:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 8px;
+    }
+    .item img {
+      position: absolute;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* La portada va adelante */
+    .portada {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      box-shadow: 0 18px 34px rgba(5, 11, 26, 0.32);
+      transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* El disco está escondido detrás de la portada */
+    .disco {
+      top: 50%;
+      left: 50%;
+      width: var(--tam-disco);
+      height: var(--tam-disco);
+      margin: calc(var(--tam-disco) / -2) 0 0 calc(var(--tam-disco) / -2);
+      object-fit: contain;
+      z-index: 1;
+      translate: 0 0;
+      transition: translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+      filter: drop-shadow(0 14px 14px rgba(26, 10, 90, 0.3));
+    }
+
+    /* Portada tocada: se corre un poco y el disco sale por la derecha girando */
+    .item.abierto .portada {
+      translate: -20% 0;
+    }
+    .item.abierto .disco {
+      translate: 58% 0;
+      animation: girar 9s linear infinite;
+    }
+    @keyframes girar {
+      to { rotate: 360deg; }
+    }
+
+    /* ===== FLECHAS (solo en computadora) ===== */
+    .flecha {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 300;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid #b9bfca;
+      background: linear-gradient(145deg, #ffffff, #d8dce3);
+      color: var(--arctic);
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(5, 11, 26, 0.18);
+    }
+    .flecha:hover {
+      border-color: var(--purple);
+    }
+    .flecha:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+    .flecha.izq { left: 16px; }
+    .flecha.der { right: 16px; }
+    @media (hover: none) {
+      .flecha { display: none; }
+    }
+
+    .ayuda {
+      margin-bottom: auto;
+      position: relative;
+      z-index: 1;
+      margin-top: 0;
+      min-height: 1.4em;
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--polar);
+    }
+
+    /* ===== CHISPITAS DE FONDO ===== */
+    .chispa {
+      position: absolute;
+      width: var(--t);
+      height: var(--t);
+      background: var(--c);
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      opacity: 0.7;
+      pointer-events: none;
+      animation: brillo 3.4s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+    @keyframes brillo {
+      0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.25; }
+      50% { transform: scale(1) rotate(20deg); opacity: 0.9; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .chispa { animation: none; }
+      .item, .disco, .portada { transition: none; }
+      .item.abierto .disco { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="escena">
+    <span class="chispa" aria-hidden="true" style="top: 9%;  left: 8%;  --t: 26px; --c: #80d8be; --d: 0s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 18%; left: 84%; --t: 18px; --c: #6b4fa0; --d: 0.8s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 74%; left: 6%;  --t: 16px; --c: #6b4fa0; --d: 1.6s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 82%; left: 90%; --t: 28px; --c: #80d8be; --d: 2.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 5%;  left: 56%; --t: 14px; --c: #015792; --d: 1.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 90%; left: 44%; --t: 14px; --c: #015792; --d: 2.8s;"></span>
+
+    <header class="encabezado">
+      <h1>Portadas</h1>
+      <p class="sub">Diseños de discos</p>
+    </header>
+
+    <div class="carrusel">
+      <button class="flecha izq" id="izq" type="button" aria-label="Anterior">&#8249;</button>
+
+      <div class="pista" id="pista">
+        <!-- Cada una lleva a la página de su proyecto -->
+        <a class="item" href="proyecto.html?p=10things" aria-label="Proyecto 10 Things">
+          <img class="disco" src="imagenes/cd10thingsihate.png" alt="">
+          <img class="portada" src="imagenes/10things.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=spacesex" aria-label="Proyecto Space">
+          <img class="disco" src="imagenes/cdspace.png" alt="">
+          <img class="portada" src="imagenes/spacesex.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=olivia4" aria-label="Proyecto Olivia 4">
+          <img class="disco" src="imagenes/cdolivia4.png" alt="">
+          <img class="portada" src="imagenes/olivia4.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=neoncosmic" aria-label="Proyecto Neon Cosmic">
+          <img class="disco" src="imagenes/cdneon.png" alt="">
+          <img class="portada" src="imagenes/neoncosmic.jpg" alt="">
+        </a>
+      </div>
+
+      <button class="flecha der" id="der" type="button" aria-label="Siguiente">&#8250;</button>
+    </div>
+
+    <p class="ayuda" id="ayuda" aria-live="polite">Deslizá y tocá una portada</p>
+  </main>
+
+  <script>
+    const pista = document.getElementById("pista");
+    const items = Array.from(pista.querySelectorAll(".item"));
+    const ayuda = document.getElementById("ayuda");
+    const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const suave = menosMovimiento ? "auto" : "smooth";
+    const estilo = getComputedStyle(document.documentElement);
+    const GIRO = parseFloat(estilo.getPropertyValue("--giro-lateral")) || 0;
+    const ACHICAR = parseFloat(estilo.getPropertyValue("--achicar"));
+    const ACHICAR_OK = isNaN(ACHICAR) ? 0.16 : ACHICAR;
+
+    // Achica un poco las portadas que están lejos del centro (la del medio queda derecha y grande)
+    function actualizar() {
+      const centro = pista.clientWidth / 2;
+      items.forEach(function (item) {
+        const ancho = item.offsetWidth;
+        const posicion = item.offsetLeft + ancho / 2 - pista.scrollLeft;
+        const d = Math.max(-3, Math.min(3, (posicion - centro) / (ancho * (1 + 2 * 0.08))));
+        const ad = Math.abs(d);
+        const signo = d < 0 ? -1 : 1;
+        const giro = signo * Math.min(ad, 1) * GIRO;
+        const escala = 1 - Math.min(ad, 2) * ACHICAR_OK;
+        item.style.transform = "perspective(1000px) rotateY(" + giro + "deg) scale(" + escala + ")";
+        item.style.zIndex = item.classList.contains("abierto") ? 200 : 100 - Math.round(ad * 10);
+      });
+    }
+
+    let pendiente = false;
+    function pedirActualizar() {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(function () {
+        pendiente = false;
+        actualizar();
+      });
+    }
+
+    function cerrarTodos() {
+      items.forEach(function (item) { item.classList.remove("abierto"); });
+      pista.classList.remove("hay-abierto");
+      ayuda.textContent = "Deslizá y tocá una portada";
+      actualizar();
+    }
+
+    function centrar(item, comportamiento) {
+      const x = item.offsetLeft + item.offsetWidth / 2 - pista.clientWidth / 2;
+      pista.scrollTo({ left: x, behavior: comportamiento });
+    }
+
+    // Primer toque: sale el disco. Segundo toque: entra al proyecto.
+    items.forEach(function (item) {
+      item.addEventListener("click", function (e) {
+        if (!item.classList.contains("abierto")) {
+          e.preventDefault();
+          items.forEach(function (otro) { otro.classList.remove("abierto"); });
+          item.classList.add("abierto");
+          pista.classList.add("hay-abierto");
+          centrar(item, suave);
+          ayuda.textContent = "Tocá el disco para entrar al proyecto";
+          actualizar();
+        }
+      });
+    });
+
+    // Tocar afuera o apretar Escape lo vuelve a cerrar
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".item") && !e.target.closest(".flecha")) cerrarTodos();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") cerrarTodos();
+    });
+
+    // Flechas: pasan de a una portada
+    function indiceActual() {
+      const centro = pista.scrollLeft + pista.clientWidth / 2;
+      let mejor = 0;
+      let distancia = Infinity;
+      items.forEach(function (item, i) {
+        const dist = Math.abs(item.offsetLeft + item.offsetWidth / 2 - centro);
+        if (dist < distancia) { distancia = dist; mejor = i; }
+      });
+      return mejor;
+    }
+    function mover(direccion) {
+      const nuevo = Math.max(0, Math.min(items.length - 1, indiceActual() + direccion));
+      cerrarTodos();
+      centrar(items[nuevo], suave);
+    }
+    document.getElementById("izq").addEventListener("click", function () { mover(-1); });
+    document.getElementById("der").addEventListener("click", function () { mover(1); });
+
+    pista.addEventListener("scroll", pedirActualizar);
+    window.addEventListener("resize", function () {
+      centrar(items[Math.floor(items.length / 2)], "auto");
+      pedirActualizar();
+    });
+
+    // Al empezar, queda una de las del medio al centro
+    centrar(items[Math.floor(items.length / 2)], "auto");
+    actualizar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proyecto</title>
+
+  <style>
+    @font-face {
+      font-family: "Pinyon Script";
+      src: url("PinyonScript-Regular.ttf") format("truetype");
+    }
+
+    /* ===== COLORES Y TAMAÑOS: cambialos acá ===== */
+    :root {
+      --void: #050b1a;
+      --nebula: #1a0a5a;
+      --purple: #6b4fa0;
+      --arctic: #001f4b;
+      --polar: #015792;
+      --seafoam: #80d8be;
+      --plata-clara: #eef0f5;
+      --plata: #cfd3dc;
+      --plata-oscura: #9ea5b3;
+      --tapa: min(48vw, 340px, 44svh);   /* tamaño de la portada */
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--void);
+      font-family: Arial, sans-serif;
+    }
+
+    .pagina {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 20px 70px;
+    }
+
+    /* ===== VOLVER ===== */
+    .volver {
+      position: relative;
+      z-index: 2;
+      display: inline-block;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--polar);
+      padding: 8px 4px;
+    }
+    .volver:hover,
+    .volver:focus-visible {
+      color: var(--nebula);
+      text-decoration: underline;
+    }
+
+    /* ===== NOMBRE DEL PROYECTO ===== */
+    h1 {
+      position: relative;
+      z-index: 1;
+      font-family: "Pinyon Script", cursive;
+      font-weight: 400;
+      font-size: clamp(54px, 11vw, 118px);
+      line-height: 1.05;
+      text-align: center;
+      color: var(--nebula);
+      margin: 18px auto 8px;
+      max-width: 1000px;
+    }
+
+    /* ===== PORTADA + DISCO GIRANDO ===== */
+    .escena {
+      position: relative;
+      width: calc(var(--tapa) * 1.55);
+      height: var(--tapa);
+      margin: 36px auto 60px;
+    }
+    .escena img {
+      position: absolute;
+      top: 0;
+      width: var(--tapa);
+      height: var(--tapa);
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .portada {
+      left: 0;
+      z-index: 2;
+      box-shadow: 0 20px 38px rgba(5, 11, 26, 0.32);
+    }
+    .escena .disco {
+      left: 0;
+      z-index: 1;
+      object-fit: contain;
+      translate: 55% 0;
+      filter: drop-shadow(0 16px 16px rgba(26, 10, 90, 0.3));
+      animation:
+        salir 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both,
+        girar 9s linear infinite;
+    }
+    @keyframes salir {
+      from { translate: 0 0; }
+      to   { translate: 55% 0; }
+    }
+    @keyframes girar {
+      to { rotate: 360deg; }
+    }
+
+    /* ===== ESPACIO PARA LA INFO (vacío por ahora) ===== */
+    .info {
+      max-width: 760px;
+      min-height: 220px;
+      margin: 0 auto 60px;
+    }
+
+    /* ===== VENTANITA "CD PLAYER" ===== */
+    .ventana {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 520px);
+      margin: 0 auto;
+      background: linear-gradient(180deg, var(--plata-clara), var(--plata));
+      border: 2px solid var(--arctic);
+      border-radius: 10px 10px 6px 6px;
+      box-shadow:
+        inset 2px 2px 0 #ffffff,
+        inset -2px -2px 0 var(--plata-oscura),
+        6px 8px 0 rgba(26, 10, 90, 0.18);
+      overflow: hidden;
+      font-family: "Courier New", ui-monospace, monospace;
+    }
+    .barra {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      color: #ffffff;
+      background: linear-gradient(90deg, var(--arctic), var(--polar));
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    .mini-cd {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0 18%, transparent 20%),
+                  conic-gradient(var(--seafoam), #b8c4ff, #ffffff, var(--seafoam));
+      flex: none;
+    }
+    .barra .titulo {
+      flex: 1;
+      font-weight: bold;
+    }
+    .botones-deco {
+      display: flex;
+      gap: 4px;
+    }
+    .botones-deco span {
+      width: 18px;
+      height: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--arctic);
+      background: linear-gradient(180deg, #ffffff, var(--plata));
+      border: 1px solid var(--plata-oscura);
+      border-radius: 3px;
+    }
+    .cuerpo {
+      padding: 12px;
+    }
+    .lcd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      color: var(--seafoam);
+      background: var(--void);
+      border: 2px solid var(--plata-oscura);
+      border-radius: 6px;
+      box-shadow: inset 0 0 14px rgba(128, 216, 190, 0.18);
+      text-shadow: 0 0 6px rgba(128, 216, 190, 0.6);
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .lcd .cancion {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .reproductor {
+      background: var(--void);
+      border: 2px solid var(--plata-oscura);
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 152px;
+    }
+    .reproductor iframe {
+      display: block;
+      width: 100%;
+      height: 152px;
+      border: 0;
+    }
+    .sin-disco {
+      display: grid;
+      place-items: center;
+      height: 152px;
+      padding: 14px;
+      text-align: center;
+      color: var(--seafoam);
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      line-height: 1.6;
+    }
+    .nota {
+      margin: 9px 2px 0;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--arctic);
+      text-align: center;
+    }
+
+    /* ===== CHISPITAS DE FONDO ===== */
+    .chispa {
+      position: absolute;
+      width: var(--t);
+      height: var(--t);
+      background: var(--c);
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      opacity: 0.7;
+      pointer-events: none;
+      animation: brillo 3.4s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+    @keyframes brillo {
+      0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.25; }
+      50% { transform: scale(1) rotate(20deg); opacity: 0.9; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .chispa { animation: none; }
+      .disco { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="pagina">
+    <span class="chispa" aria-hidden="true" style="top: 6%;  left: 8%;  --t: 26px; --c: #80d8be; --d: 0s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 14%; left: 88%; --t: 18px; --c: #6b4fa0; --d: 0.8s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 48%; left: 5%;  --t: 16px; --c: #6b4fa0; --d: 1.6s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 56%; left: 92%; --t: 28px; --c: #80d8be; --d: 2.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 3%;  left: 55%; --t: 14px; --c: #015792; --d: 1.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 80%; left: 12%; --t: 14px; --c: #015792; --d: 2.8s;"></span>
+
+    <a class="volver" href="discos.html">&larr; Portadas</a>
+
+    <h1 id="nombre">&nbsp;</h1>
+
+    <div class="escena">
+      <img class="disco" id="disco" src="" alt="">
+      <img class="portada" id="portada" src="" alt="">
+    </div>
+
+    <!-- ===== ESPACIO PARA LA INFO DEL PROYECTO =====
+         Por ahora está vacío a propósito. Cuando sepas qué poner,
+         escribilo acá adentro (textos, imágenes, etc.). -->
+    <section class="info" id="info"></section>
+
+    <!-- ===== VENTANITA CD PLAYER ===== -->
+    <section class="ventana" aria-label="Reproductor de música">
+      <div class="barra">
+        <span class="mini-cd" aria-hidden="true"></span>
+        <span class="titulo">CD Player</span>
+        <span class="botones-deco" aria-hidden="true"><span>_</span><span>&#9633;</span><span>&times;</span></span>
+      </div>
+      <div class="cuerpo">
+        <div class="lcd">
+          <span>&#9654; Track 01</span>
+          <span class="cancion" id="cancion">&#9834; Press play</span>
+        </div>
+        <div class="reproductor" id="reproductor"></div>
+        <p class="nota">Vista previa de 30 s. Con sesión iniciada en Spotify se escucha completo.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================
+       DATOS DE CADA PROYECTO: acá cambiás nombres y links.
+       - nombre:   el título grande que se ve arriba
+       - cancion:  lo que aparece en la pantallita negra (opcional)
+       - spotify:  el link de Spotify (Compartir > Copiar enlace)
+       ===================================================== */
+    const PROYECTOS = {
+      "10things": {
+        nombre: "10 Things I Hate About You",
+        cancion: "cant take my eyes off you",
+        spotify: "https://open.spotify.com/intl-es/track/6ft9PAgNOjmZ2kFVP7LGqb?si=f727e88637db4fd3",
+        portada: "imagenes/10things.jpg",
+        disco: "imagenes/cd10thingsihate.png"
+      },
+      "spacesex": {
+        nombre: "Space Sex",
+        cancion: "space sex",
+        spotify: "https://open.spotify.com/intl-es/track/4A6lTOUKAwX8iJEWyGUJO2?si=305500b647a34fa6",
+        portada: "imagenes/spacesex.jpg",
+        disco: "imagenes/cdspace.png"
+      },
+      "olivia4": {
+        nombre: "Olivia rodrigo",
+        cancion: "take me home 4 cristmas",
+        spotify: "https://open.spotify.com/intl-es/track/4UjYZS6Jbt3lee27qmiNOu?si=9b702dec783e4d65",
+        portada: "imagenes/olivia4.jpg",
+        disco: "imagenes/cdolivia4.png"
+      },
+      "neoncosmic": {
+        nombre: "Cosmic kid",
+        cancion: "black suv",
+        spotify: "https://open.spotify.com/intl-es/track/22TUIJif7aTcEprQMQ1I1d?si=c54e5b84a33749f8",
+        portada: "imagenes/neoncosmic.jpg",
+        disco: "imagenes/cdneon.png"
+      }
+    };
+
+    // Lee qué proyecto es desde el link (proyecto.html?p=olivia4)
+    const clave = new URLSearchParams(location.search).get("p");
+    const datos = PROYECTOS[clave] || PROYECTOS["10things"];
+
+    document.title = datos.nombre;
+    document.getElementById("nombre").textContent = datos.nombre;
+    document.getElementById("portada").src = datos.portada;
+    document.getElementById("portada").alt = "Portada de " + datos.nombre;
+    document.getElementById("disco").src = datos.disco;
+
+    if (datos.cancion) {
+      document.getElementById("cancion").textContent = "\u266A " + datos.cancion;
+    }
+
+    // Convierte el link normal de Spotify en el link del reproductor incrustado
+    const caja = document.getElementById("reproductor");
+    const coincide = (datos.spotify || "").match(/(track|album|playlist|episode|artist)\/([A-Za-z0-9]+)/);
+    if (coincide) {
+      const marco = document.createElement("iframe");
+      marco.src = "https://open.spotify.com/embed/" + coincide[1] + "/" + coincide[2] + "?utm_source=generator";
+      marco.title = "Reproductor de Spotify: " + datos.nombre;
+      marco.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      marco.loading = "lazy";
+      caja.appendChild(marco);
+    } else {
+      const vacio = document.createElement("div");
+      vacio.className = "sin-disco";
+      vacio.innerHTML = "Insert disc<br>(falta el link de Spotify)";
+      caja.appendChild(vacio);
+    }
+  </script>
+</body>
+</html>
