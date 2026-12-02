@@ -265,7 +265,7 @@
     <span class="chispa" aria-hidden="true" style="top: 3%;  left: 55%; --t: 14px; --c: #015792; --d: 1.2s;"></span>
     <span class="chispa" aria-hidden="true" style="top: 80%; left: 12%; --t: 14px; --c: #015792; --d: 2.8s;"></span>
 
-    <a class="volver" href="index.html#portadas">&larr; Portadas</a>
+    <a class="volver" id="volver" href="index.html#portadas">&larr; Portadas</a>
 
     <h1 id="nombre">&nbsp;</h1>
 
@@ -365,6 +365,18 @@
       vacio.innerHTML = "Insert disc<br>(falta el link de Spotify)";
       caja.appendChild(vacio);
     }
+  // "← Portadas" vuelve igual que la flecha del navegador
+document.getElementById("volver").addEventListener("click", function (e) {
+  var vieneDelInicio = false;
+  try {
+    var ref = new URL(document.referrer);
+    vieneDelInicio = ref.origin === location.origin && ref.pathname.indexOf("proyecto") === -1 && ref.pathname.indexOf("discos") === -1;
+  } catch (err) {}
+  if (vieneDelInicio && history.length > 1) {
+    e.preventDefault();
+    history.back();
+  }
+});
   </script>
 </body>
 </html>
