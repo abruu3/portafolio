@@ -31,9 +31,6 @@
       box-sizing: border-box;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
     body {
       margin: 0;
       background: #ffffff;
@@ -118,6 +115,7 @@
       background: linear-gradient(180deg, var(--fondo-hey) 0, #ffffff 160px);
     }
 
+
     /* ===== TÍTULO ===== */
     .encabezado {
       margin-top: auto;
@@ -155,6 +153,7 @@
       overflow-x: auto;
       overflow-y: hidden;
       scroll-snap-type: x mandatory;
+      touch-action: pan-x pan-y;
       scrollbar-width: none;
       padding: 40px 0 70px;
     }
@@ -306,10 +305,6 @@
   <section class="hey" id="inicio">
     <h1 class="oculto">Hey</h1>
     <canvas id="lienzo"></canvas>
-    <a class="bajar" href="#portadas" aria-label="Ver las portadas">
-      <span>Portadas</span>
-      <span class="flecha-abajo" aria-hidden="true">&#8595;</span>
-    </a>
   </section>
   <p id="aviso"></p>
 
@@ -390,7 +385,7 @@
     let estrellaChica = null;
 
     function avisar(texto) {
-      document.getElementById("aviso").textContent = texto;
+      console.log(texto);
     }
 
     // Hacemos una copia chica de tu estrella para que la animación vaya fluida
