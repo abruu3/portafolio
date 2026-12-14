@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hey</title>
+
+  <style>
+    @font-face {
+      font-family: "Pinyon Script";
+      src: url("PinyonScript-Regular.ttf") format("truetype");
+    }
+
+    /* ===== COLORES: cambialos acá ===== */
+    :root {
+      --void: #050b1a;
+      --nebula: #1a0a5a;
+      --purple: #6b4fa0;
+      --arctic: #001f4b;
+      --polar: #015792;
+      --seafoam: #80d8be;
+      --plata-clara: #eef0f5;
+      --plata: #cfd3dc;
+      --plata-oscura: #9ea5b3;
+      --fondo-hey: #f2f2f2;        /* fondo de la primera pantalla (el "hey") */
+      --ancho: min(58vw, 340px, 46svh);   /* tamaño de cada portada */
+      --separacion: 0.08;          /* espacio entre portadas */
+      --achicar: 0.16;             /* cuánto se achican las de los costados */
+      --giro-lateral: 0deg;        /* inclinación de los costados: 0 = derechas */
+      --tam-disco: 96%;            /* tamaño del disco comparado con la portada */
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--void);
+      font-family: Arial, sans-serif;
+    }
+
+    /* =====================================================
+       PRIMERA PANTALLA: el "hey" con las estrellitas
+       ===================================================== */
+    .hey {
+      position: relative;
+      height: 100vh;
+      height: 100svh;
+      min-height: 420px;
+      background: var(--fondo-hey);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    /* Texto real para buscadores y lectores de pantalla (no se ve) */
+    .oculto {
+      position: absolute;
+      left: -9999px;
+    }
+    /* Mensaje chiquito: solo aparece si no se encuentra la imagen de la estrella */
+    #aviso {
+      position: fixed;
+      left: 10px;
+      bottom: 10px;
+      margin: 0;
+      font: 12px Arial, sans-serif;
+      color: #555555;
+      pointer-events: none;
+      z-index: 50;
+    }
+    /* Flechita para invitar a bajar */
+    .bajar {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      color: #555555;
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 8px 14px;
+    }
+    .bajar:hover,
+    .bajar:focus-visible {
+      color: var(--nebula);
+    }
+    .bajar .flecha-abajo {
+      font-size: 20px;
+      line-height: 1;
+      animation: rebote 1.8s ease-in-out infinite;
+    }
+    @keyframes rebote {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+
+    /* =====================================================
+       SEGUNDA PANTALLA: las portadas
+       ===================================================== */
+    .portadas {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 36px 0 28px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+
+    /* ===== TÍTULO ===== */
+    .encabezado {
+      margin-top: auto;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 20px;
+    }
+    .titulo-portadas,
+    .titulo-seccion {
+      font-family: "Pinyon Script", cursive;
+      font-weight: 400;
+      font-size: clamp(48px, 9vw, 84px);
+      line-height: 1.1;
+      margin: 0;
+      color: var(--nebula);
+    }
+    .sub {
+      margin: 6px 0 0;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--purple);
+    }
+
+    /* ===== FILA DE PORTADAS ===== */
+    .carrusel {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    .pista {
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      touch-action: pan-x pan-y;
+      scrollbar-width: none;
+      padding: 40px 0 70px;
+    }
+    .pista::-webkit-scrollbar {
+      display: none;
+    }
+    /* Espacios a los costados para que la primera y la última puedan quedar al centro */
+    .pista::before,
+    .pista::after {
+      content: "";
+      flex: 0 0 calc(50% - var(--ancho) / 2);
+    }
+
+    .item {
+      position: relative;
+      display: block;
+      flex: 0 0 var(--ancho);
+      width: var(--ancho);
+      aspect-ratio: 1 / 1;
+      margin: 0 calc(var(--ancho) * var(--separacion));
+      scroll-snap-align: center;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      will-change: transform;
+      transition: opacity 0.4s ease;
+    }
+    .pista.hay-abierto .item:not(.abierto) {
+      opacity: 0.3;
+    }
+    .item:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 8px;
+    }
+    .item img {
+      position: absolute;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* La portada va adelante */
+    .portada {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+      box-shadow: 0 18px 34px rgba(5, 11, 26, 0.32);
+      transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* El disco está escondido detrás de la portada */
+    .disco {
+      top: 50%;
+      left: 50%;
+      width: var(--tam-disco);
+      height: var(--tam-disco);
+      margin: calc(var(--tam-disco) / -2) 0 0 calc(var(--tam-disco) / -2);
+      object-fit: contain;
+      z-index: 1;
+      translate: 0 0;
+      transition: translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+      filter: drop-shadow(0 14px 14px rgba(26, 10, 90, 0.3));
+    }
+
+    /* Portada tocada: se corre un poco y el disco sale por la derecha girando */
+    .item.abierto .portada {
+      translate: -20% 0;
+    }
+    .item.abierto .disco {
+      translate: 58% 0;
+      animation: girar 9s linear infinite;
+    }
+    @keyframes girar {
+      to { rotate: 360deg; }
+    }
+
+    /* ===== FLECHAS (solo en computadora) ===== */
+    .flecha {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 300;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid #b9bfca;
+      background: linear-gradient(145deg, #ffffff, #d8dce3);
+      color: var(--arctic);
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(5, 11, 26, 0.18);
+    }
+    .flecha:hover {
+      border-color: var(--purple);
+    }
+    .flecha:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+    .flecha.izq { left: 16px; }
+    .flecha.der { right: 16px; }
+    @media (hover: none) {
+      .flecha { display: none; }
+    }
+
+    .ayuda {
+      margin-bottom: auto;
+      position: relative;
+      z-index: 1;
+      margin-top: 0;
+      min-height: 1.4em;
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--polar);
+    }
+
+    /* ===== CHISPITAS DE FONDO ===== */
+    .chispa {
+      position: absolute;
+      width: var(--t);
+      height: var(--t);
+      background: var(--c);
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      opacity: 0.7;
+      pointer-events: none;
+      animation: brillo 3.4s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+    @keyframes brillo {
+      0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.25; }
+      50% { transform: scale(1) rotate(20deg); opacity: 0.9; }
+    }
+    
+    /* =====================================================
+       NUEVA SECCIÓN: DESARROLLO WEB (proyectos en ventanitas retro)
+       ===================================================== */
+    .web {
+      position: relative;
+      padding: 72px 20px 90px;
+      overflow: hidden;
+      /* transición suave desde el gris del "hey" hacia el blanco */
+      background: linear-gradient(180deg, var(--fondo-hey) 0, #ffffff 160px);
+    }
+    .web .encabezado {
+      margin-bottom: 44px;
+    }
+    .web-grid {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 40px 34px;
+      align-items: stretch;
+    }
+
+    /* La tarjeta es una ventanita estilo CD Player de proyecto.html */
+    .web-card {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--plata-clara), var(--plata));
+      border: 2px solid var(--arctic);
+      border-radius: 10px 10px 6px 6px;
+      box-shadow:
+        inset 2px 2px 0 #ffffff,
+        inset -2px -2px 0 var(--plata-oscura),
+        6px 8px 0 rgba(26, 10, 90, 0.18);
+      overflow: hidden;
+      min-width: 0;
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease;
+    }
+    .web-card.visible {
+      opacity: 1;
+      transform: none;
+    }
+    .web-card.visible:hover {
+      transform: translate(-3px, -4px);
+      box-shadow:
+        inset 2px 2px 0 #ffffff,
+        inset -2px -2px 0 var(--plata-oscura),
+        10px 12px 0 rgba(26, 10, 90, 0.2);
+    }
+    .web-barra {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      color: #ffffff;
+      background: linear-gradient(90deg, var(--arctic), var(--polar));
+      font-family: "Courier New", ui-monospace, monospace;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    .web-mini-cd {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0 18%, transparent 20%),
+                  conic-gradient(var(--seafoam), #b8c4ff, #ffffff, var(--seafoam));
+      flex: none;
+    }
+    .web-direccion {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: bold;
+    }
+    .web-deco {
+      display: flex;
+      gap: 4px;
+    }
+    .web-deco span {
+      width: 18px;
+      height: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--arctic);
+      background: linear-gradient(180deg, #ffffff, var(--plata));
+      border: 1px solid var(--plata-oscura);
+      border-radius: 3px;
+    }
+
+    /* Vista previa: una captura o, si todavía no hay, una pantallita vacía */
+    .web-vista {
+      position: relative;
+      margin: 12px 12px 0;
+      aspect-ratio: 16 / 10;
+      background: var(--void);
+      border: 2px solid var(--plata-oscura);
+      border-radius: 6px;
+      box-shadow: inset 0 0 14px rgba(128, 216, 190, 0.18);
+      overflow: hidden;
+    }
+    .web-vista-vacia {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 6px;
+      text-align: center;
+      padding: 12px;
+      color: var(--seafoam);
+      text-shadow: 0 0 6px rgba(128, 216, 190, 0.6);
+      font-family: "Courier New", ui-monospace, monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .web-vista-vacia b {
+      font-family: "Pinyon Script", cursive;
+      font-weight: 400;
+      font-size: clamp(30px, 5vw, 44px);
+      letter-spacing: 0;
+      text-transform: none;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(128, 216, 190, 0.5);
+    }
+    .web-vista img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .web-card:hover .web-vista img {
+      transform: scale(1.04);
+    }
+
+    .web-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 16px 18px;
+    }
+    .web-titulo {
+      font-family: "Pinyon Script", cursive;
+      font-weight: 400;
+      font-size: clamp(38px, 6vw, 46px);
+      line-height: 1.05;
+      margin: 0;
+      color: var(--nebula);
+    }
+    .web-subtitulo {
+      margin: -4px 0 0;
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--purple);
+    }
+    .web-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #2b3347;
+    }
+    .web-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 2px 0 6px;
+      padding: 0;
+      list-style: none;
+    }
+    .web-tag {
+      padding: 3px 10px;
+      font-family: "Courier New", ui-monospace, monospace;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      color: var(--arctic);
+      background: #ffffff;
+      border: 1px solid var(--plata-oscura);
+      border-radius: 999px;
+    }
+    .web-botones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    .web-btn {
+      flex: 1 1 150px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 14px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+      text-decoration: none;
+      color: var(--arctic);
+      background: linear-gradient(180deg, #ffffff, var(--plata));
+      border: 2px solid var(--arctic);
+      border-radius: 6px;
+      box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--plata-oscura);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .web-btn.principal {
+      color: #ffffff;
+      background: linear-gradient(90deg, var(--arctic), var(--polar));
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+    }
+    .web-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 3px 4px 0 rgba(26, 10, 90, 0.28);
+    }
+    .web-btn:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+    /* Botón sin link todavía (cuando el link es "#" o está vacío) */
+    .web-btn.pendiente {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .web-btn.pendiente:hover {
+      transform: none;
+      box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--plata-oscura);
+    }
+
+    /* =====================================================
+       NUEVA SECCIÓN FINAL: SOBRE MÍ Y CONTACTO
+       ===================================================== */
+    .contacto {
+      position: relative;
+      padding: 40px 20px 90px;
+      overflow: hidden;
+      text-align: center;
+      background: #ffffff;
+    }
+    .contacto .encabezado {
+      margin-bottom: 22px;
+    }
+    .contacto-texto {
+      position: relative;
+      z-index: 1;
+      max-width: 620px;
+      margin: 0 auto 30px;
+      font-size: clamp(16px, 2.4vw, 19px);
+      line-height: 1.6;
+      color: #2b3347;
+    }
+    .contacto-texto span {
+      display: block;
+    }
+    .contacto-links {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .contacto-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--arctic);
+      background: linear-gradient(180deg, #ffffff, var(--plata));
+      border: 2px solid var(--arctic);
+      border-radius: 6px;
+      box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--plata-oscura), 4px 5px 0 rgba(26, 10, 90, 0.16);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .contacto-links a:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--plata-oscura), 7px 8px 0 rgba(26, 10, 90, 0.2);
+    }
+    .contacto-links a:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+    .contacto-links svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+      flex: none;
+    }
+
+    @media (max-width: 520px) {
+      .web { padding: 56px 16px 70px; }
+      .web-grid { gap: 34px; }
+      .web-barra { font-size: 12px; }
+      .contacto-links a { flex: 1 1 100%; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .web-card { opacity: 1; transform: none; transition: none; }
+      .web-card.visible:hover { transform: none; }
+      .web-vista img, .web-btn, .contacto-links a { transition: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .chispa { animation: none; }
+      .bajar .flecha-abajo { animation: none; }
+      .item, .disco, .portada { transition: none; }
+      .item.abierto .disco { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= PRIMERA PANTALLA: HEY ================= -->
+  <section class="hey" id="inicio">
+    <h1 class="oculto">Hey</h1>
+    <canvas id="lienzo"></canvas>
+  </section>
+  <p id="aviso"></p>
+
+  <!-- ================= DESARROLLO WEB ================= -->
+  <section class="web" id="desarrollo-web">
+    <span class="chispa" aria-hidden="true" style="top: 10%; left: 7%;  --t: 22px; --c: #80d8be; --d: 0.4s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 16%; left: 88%; --t: 16px; --c: #6b4fa0; --d: 1.4s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 86%; left: 92%; --t: 24px; --c: #80d8be; --d: 2.0s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 92%; left: 5%;  --t: 14px; --c: #015792; --d: 1.0s;"></span>
+
+    <header class="encabezado">
+      <h2 class="titulo-seccion">Desarrollo Web</h2>
+      <p class="sub">Proyectos interactivos</p>
+    </header>
+
+    <!-- Las tarjetas se arman solas con la lista PROYECTOS_WEB (más abajo, en el SCRIPT 3) -->
+    <div class="web-grid" id="web-grid"></div>
+  </section>
+
+  <!-- ================= SEGUNDA PANTALLA: PORTADAS ================= -->
+  <main class="portadas" id="portadas">
+    <span class="chispa" aria-hidden="true" style="top: 18%; left: 8%;  --t: 26px; --c: #80d8be; --d: 0s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 24%; left: 84%; --t: 18px; --c: #6b4fa0; --d: 0.8s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 74%; left: 6%;  --t: 16px; --c: #6b4fa0; --d: 1.6s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 82%; left: 90%; --t: 28px; --c: #80d8be; --d: 2.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 14%; left: 56%; --t: 14px; --c: #015792; --d: 1.2s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 90%; left: 44%; --t: 14px; --c: #015792; --d: 2.8s;"></span>
+
+    <header class="encabezado">
+      <h2 class="titulo-portadas">Portadas</h2>
+      <p class="sub">Diseños de discos</p>
+    </header>
+
+    <div class="carrusel">
+      <button class="flecha izq" id="izq" type="button" aria-label="Anterior">&#8249;</button>
+
+      <div class="pista" id="pista">
+        <!-- Cada una lleva a la página de su proyecto -->
+        <a class="item" href="proyecto.html?p=10things" aria-label="Proyecto 10 Things">
+          <img class="disco" src="imagenes/cd10thingsihate.png" alt="">
+          <img class="portada" src="imagenes/10things.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=spacesex" aria-label="Proyecto Space">
+          <img class="disco" src="imagenes/cdspace.png" alt="">
+          <img class="portada" src="imagenes/spacesex.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=olivia4" aria-label="Proyecto Olivia Rodrigo">
+          <img class="disco" src="imagenes/cdolivia4.png" alt="">
+          <img class="portada" src="imagenes/olivia4.jpg" alt="">
+        </a>
+        <a class="item" href="proyecto.html?p=neoncosmic" aria-label="Proyecto Cosmic Kid">
+          <img class="disco" src="imagenes/cdneon.png" alt="">
+          <img class="portada" src="imagenes/neoncosmic.jpg" alt="">
+        </a>
+      </div>
+
+      <button class="flecha der" id="der" type="button" aria-label="Siguiente">&#8250;</button>
+    </div>
+
+    <p class="ayuda" id="ayuda" aria-live="polite">Deslizá y tocá una portada</p>
+  </main>
+
+  <!-- ================= SOBRE MÍ Y CONTACTO ================= -->
+  <section class="contacto" id="contacto">
+    <span class="chispa" aria-hidden="true" style="top: 14%; left: 10%; --t: 20px; --c: #6b4fa0; --d: 0.6s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 24%; left: 86%; --t: 26px; --c: #80d8be; --d: 1.8s;"></span>
+    <span class="chispa" aria-hidden="true" style="top: 80%; left: 78%; --t: 14px; --c: #015792; --d: 2.4s;"></span>
+
+    <header class="encabezado">
+      <h2 class="titulo-seccion">Sobre mí</h2>
+      <p class="sub">Y contacto</p>
+    </header>
+
+    <p class="contacto-texto">
+      <span>Desarrollo experiencias web interactivas de principio a fin,</span>
+      <span>combinando programación frontend con diseño visual.</span>
+    </p>
+
+    <ul class="contacto-links">
+      <li>
+        <a href="https://github.com/abruu3" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          GitHub
+        </a>
+      </li>
+      <li>
+        <!-- Cambiá el # por el link de tu perfil de LinkedIn -->
+        <a href="#" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+          LinkedIn
+        </a>
+      </li>
+      <li>
+        <!-- Cambiá "tuemail@ejemplo.com" por tu mail real -->
+        <a href="mailto:tuemail@ejemplo.com">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5v-13zm2.2.5L12 11.9 19.8 6H4.2zM20 7.9l-7.4 5.55a1 1 0 0 1-1.2 0L4 7.9V18h16V7.9z"/></svg>
+          Email / Contacto
+        </a>
+      </li>
+    </ul>
+  </section>
+    <!-- ============ SCRIPT 1: ESTRELLITAS QUE FORMAN "HEY" ============ -->
+  <script>
+    // ===== AJUSTES: cambialos y mirá qué pasa =====
+    const TEXTO = "hey";
+    const FUENTE = '"Pinyon Script", cursive';
+    const PESO = "400";
+    const ENGROSAR = 0.035; // más alto = trazo más grueso (0 = sin engrosar)
+    const DURACION = 2200;  // milisegundos que tarda cada estrella en llegar
+    const DENSIDAD = 30;    // más alto = más estrellas, más chicas
+
+    // El código prueba estos nombres en orden hasta encontrar tu estrella
+    const CANDIDATAS = [
+      "imagenes/Star.png",
+      "imagenes/star.png",
+      "imagenes/estrella.png",
+      "Star.png",
+      "star.png",
+      "estrella.png"
+    ];
+
+    const seccionHey = document.getElementById("inicio");
+    const lienzo = document.getElementById("lienzo");
+    const ctx = lienzo.getContext("2d");
+
+    let estrellas = [];
+    let ancho = 0;
+    let alto = 0;
+    let tamEstrella = 20;
+    let inicio = 0;
+    let idFrame;
+    let temporizador;
+    let estrellaChica = null;
+
+    function avisar(texto) {
+      console.log(texto);
+    }
+
+    // Hacemos una copia chica de tu estrella para que la animación vaya fluida
+    function prepararEstrella(img) {
+      const lado = 128;
+      estrellaChica = document.createElement("canvas");
+      estrellaChica.width = lado;
+      estrellaChica.height = lado;
+      estrellaChica.getContext("2d").drawImage(img, 0, 0, lado, lado);
+    }
+
+    // Plan B: una estrella dibujada por código, por si no se encuentra la imagen
+    function usarEstrellaDibujada() {
+      const lado = 128;
+      estrellaChica = document.createElement("canvas");
+      estrellaChica.width = lado;
+      estrellaChica.height = lado;
+      const c = estrellaChica.getContext("2d");
+      const degradado = c.createLinearGradient(0, 0, lado, lado);
+      degradado.addColorStop(0, "#ffffff");
+      degradado.addColorStop(0.5, "#555555");
+      degradado.addColorStop(1, "#cccccc");
+      c.fillStyle = degradado;
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const radio = i % 2 === 0 ? 60 : 26;
+        const angulo = (Math.PI / 5) * i - Math.PI / 2;
+        c.lineTo(64 + Math.cos(angulo) * radio, 64 + Math.sin(angulo) * radio);
+      }
+      c.closePath();
+      c.fill();
+      avisar("No encontré tu imagen. Probé: " + CANDIDATAS.join(", "));
+      empezar();
+    }
+
+    // Prueba una imagen candidata; si falla, pasa a la siguiente
+    function buscarImagen(i) {
+      if (i >= CANDIDATAS.length) {
+        usarEstrellaDibujada();
+        return;
+      }
+      const img = new Image();
+      img.onload = function () {
+        prepararEstrella(img);
+        empezar();
+      };
+      img.onerror = function () {
+        buscarImagen(i + 1);
+      };
+      img.src = CANDIDATAS[i];
+    }
+
+    function suavizar(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function dibujarEstrella(x, y, tam, giro) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(giro);
+      ctx.drawImage(estrellaChica, -tam / 2, -tam / 2, tam, tam);
+      ctx.restore();
+    }
+
+    function crearEstrellas() {
+      const dpr = window.devicePixelRatio || 1;
+      ancho = seccionHey.clientWidth;
+      alto = seccionHey.clientHeight;
+
+      lienzo.width = ancho * dpr;
+      lienzo.height = alto * dpr;
+      lienzo.style.width = ancho + "px";
+      lienzo.style.height = alto + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Lienzo auxiliar: "escribimos" el texto para saber dónde caen las letras
+      const aux = document.createElement("canvas");
+      aux.width = ancho;
+      aux.height = alto;
+      const actx = aux.getContext("2d");
+
+      actx.font = PESO + " 100px " + FUENTE;
+      const medida = actx.measureText(TEXTO).width;
+      const tam = Math.min(100 * (ancho * 0.8) / medida, alto * 0.6);
+
+      actx.font = PESO + " " + tam + "px " + FUENTE;
+      actx.textAlign = "center";
+      actx.textBaseline = "middle";
+      actx.fillText(TEXTO, ancho / 2, alto / 2);
+
+      // Engrosamos el trazo para que las letras finas tengan más estrellas
+      if (ENGROSAR > 0) {
+        actx.lineWidth = tam * ENGROSAR;
+        actx.lineJoin = "round";
+        actx.strokeText(TEXTO, ancho / 2, alto / 2);
+      }
+
+      // Recorremos el lienzo y guardamos los puntos donde hay letra
+      const datos = actx.getImageData(0, 0, ancho, alto).data;
+      const paso = Math.max(5, Math.round(tam / DENSIDAD));
+      tamEstrella = paso * 2;
+
+      estrellas = [];
+      for (let y = 0; y < alto; y += paso) {
+        for (let x = 0; x < ancho; x += paso) {
+          const alfa = datos[(y * ancho + x) * 4 + 3];
+          if (alfa > 128) {
+            estrellas.push({
+              destinoX: x,
+              destinoY: y,
+              salidaX: Math.random() * ancho,
+              salidaY: Math.random() * alto,
+              giro: Math.random() * Math.PI * 2,
+              demora: Math.random() * 700
+            });
+          }
+        }
+      }
+    }
+
+    function animar(ahora) {
+      const tiempo = ahora - inicio;
+      ctx.clearRect(0, 0, ancho, alto);
+
+      for (const e of estrellas) {
+        const avance = Math.min(Math.max((tiempo - e.demora) / DURACION, 0), 1);
+        const k = suavizar(avance);
+        const x = e.salidaX + (e.destinoX - e.salidaX) * k;
+        const y = e.salidaY + (e.destinoY - e.salidaY) * k;
+        dibujarEstrella(x, y, tamEstrella * (0.5 + 0.5 * k), e.giro * (1 - k));
+      }
+
+      if (tiempo < DURACION + 800) {
+        idFrame = requestAnimationFrame(animar);
+      }
+    }
+
+    function empezar() {
+      if (!estrellaChica) return;
+      cancelAnimationFrame(idFrame);
+      crearEstrellas();
+      inicio = performance.now();
+      const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (menosMovimiento) {
+        animar(inicio + DURACION + 1000);
+      } else {
+        idFrame = requestAnimationFrame(animar);
+      }
+    }
+
+    // Esperamos a que la tipografía esté lista antes de arrancar
+    const cargaFuente = document.fonts
+      ? document.fonts.load(PESO + " 100px " + FUENTE, TEXTO)
+      : Promise.resolve();
+    cargaFuente.then(
+      function () { buscarImagen(0); },
+      function () { buscarImagen(0); }
+    );
+
+    lienzo.addEventListener("click", empezar);
+
+    // Solo se vuelve a armar si cambió el ancho de la ventana
+    // (así no se reinicia cuando el celular esconde la barra del navegador al deslizar)
+    window.addEventListener("resize", function () {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(function () {
+        if (Math.abs(seccionHey.clientWidth - ancho) > 2) empezar();
+      }, 250);
+    });
+  </script>
+
+  <!-- ============ SCRIPT 2: FILA DE PORTADAS Y DISCOS ============ -->
+  <script>
+    (function () {
+      const pista = document.getElementById("pista");
+      const items = Array.from(pista.querySelectorAll(".item"));
+      const ayuda = document.getElementById("ayuda");
+      const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const suave = menosMovimiento ? "auto" : "smooth";
+      const estilo = getComputedStyle(document.documentElement);
+      const GIRO = parseFloat(estilo.getPropertyValue("--giro-lateral")) || 0;
+      const ACHICAR = parseFloat(estilo.getPropertyValue("--achicar"));
+      const ACHICAR_OK = isNaN(ACHICAR) ? 0.16 : ACHICAR;
+
+      // Achica un poco las portadas que están lejos del centro (la del medio queda derecha y grande)
+      function actualizar() {
+        const centro = pista.clientWidth / 2;
+        items.forEach(function (item) {
+          const anchoItem = item.offsetWidth;
+          const posicion = item.offsetLeft + anchoItem / 2 - pista.scrollLeft;
+          const d = Math.max(-3, Math.min(3, (posicion - centro) / (anchoItem * (1 + 2 * 0.08))));
+          const ad = Math.abs(d);
+          const signo = d < 0 ? -1 : 1;
+          const giro = signo * Math.min(ad, 1) * GIRO;
+          const escala = 1 - Math.min(ad, 2) * ACHICAR_OK;
+          item.style.transform = "perspective(1000px) rotateY(" + giro + "deg) scale(" + escala + ")";
+          item.style.zIndex = item.classList.contains("abierto") ? 200 : 100 - Math.round(ad * 10);
+        });
+      }
+
+      let pendiente = false;
+      function pedirActualizar() {
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(function () {
+          pendiente = false;
+          actualizar();
+        });
+      }
+
+      function cerrarTodos() {
+        items.forEach(function (item) { item.classList.remove("abierto"); });
+        pista.classList.remove("hay-abierto");
+        ayuda.textContent = "Deslizá y tocá una portada";
+        actualizar();
+      }
+
+      function centrar(item, comportamiento) {
+        const x = item.offsetLeft + item.offsetWidth / 2 - pista.clientWidth / 2;
+        pista.scrollTo({ left: x, behavior: comportamiento });
+      }
+
+      // Primer toque: sale el disco. Segundo toque: entra al proyecto.
+      items.forEach(function (item) {
+        item.addEventListener("click", function (e) {
+          if (!item.classList.contains("abierto")) {
+            e.preventDefault();
+            items.forEach(function (otro) { otro.classList.remove("abierto"); });
+            item.classList.add("abierto");
+            pista.classList.add("hay-abierto");
+            centrar(item, suave);
+            ayuda.textContent = "Tocá el disco para entrar al proyecto";
+            actualizar();
+          }
+        });
+      });
+
+      // Tocar afuera o apretar Escape lo vuelve a cerrar
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest(".item") && !e.target.closest(".flecha")) cerrarTodos();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") cerrarTodos();
+      });
+
+      // Flechas: pasan de a una portada
+      function indiceActual() {
+        const centro = pista.scrollLeft + pista.clientWidth / 2;
+        let mejor = 0;
+        let distancia = Infinity;
+        items.forEach(function (item, i) {
+          const dist = Math.abs(item.offsetLeft + item.offsetWidth / 2 - centro);
+          if (dist < distancia) { distancia = dist; mejor = i; }
+        });
+        return mejor;
+      }
+      function mover(direccion) {
+        const nuevo = Math.max(0, Math.min(items.length - 1, indiceActual() + direccion));
+        cerrarTodos();
+        centrar(items[nuevo], suave);
+      }
+      document.getElementById("izq").addEventListener("click", function () { mover(-1); });
+      document.getElementById("der").addEventListener("click", function () { mover(1); });
+
+      // La rueda del mouse (hacia arriba o abajo) siempre mueve la página,
+      // aunque el cursor esté sobre las portadas o los discos
+      document.getElementById("portadas").addEventListener("wheel", function (e) {
+        if (e.ctrlKey) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          window.scrollBy(0, e.deltaY);
+        }
+      }, { passive: false });
+
+      pista.addEventListener("scroll", pedirActualizar);
+      window.addEventListener("resize", function () {
+        centrar(items[Math.floor(items.length / 2)], "auto");
+        pedirActualizar();
+      });
+
+      // Al empezar, queda una de las del medio al centro
+      centrar(items[Math.floor(items.length / 2)], "auto");
+      actualizar();
+    })();
+  </script>
+
+  <!-- ============ SCRIPT 3: PROYECTOS WEB (editá la lista para sumar más) ============ -->
+  <script>
+    // ===== LISTA DE PROYECTOS WEB =====
+    // Para sumar uno nuevo: copiá un bloque { ... }, pegalo abajo (con una coma entre bloques) y cambiá los textos.
+    //   titulo        → nombre grande en cursiva
+    //   subtitulo     → línea chica en mayúsculas
+    //   descripcion   → una o dos líneas sobre qué hace
+    //   tecnologias   → las etiquetitas
+    //   imagen        → captura de pantalla dentro de la carpeta imagenes (ej: "imagenes/bavhiboi-web.jpg")
+    //                   si todavía no la tenés, se ve una pantallita vacía con el nombre
+    //   direccion     → el texto que aparece en la barra de la ventanita
+    //   url           → link de la web en vivo (si dejás "#" el botón queda apagado)
+    //   codigo        → link de GitHub (si dejás "#" el botón queda apagado)
+    const PROYECTOS_WEB = [
+      {
+        titulo: "BAVHI BOI",
+        subtitulo: "Web oficial & reproductor",
+        descripcion: "Sitio interactivo para artista musical con animación generativa en Canvas, reproductor de audio personalizado, discografía y grilla de fechas responsive.",
+        tecnologias: ["HTML5", "CSS3", "JavaScript", "Canvas API", "Vercel"],
+        imagen: "imagenes/bavhiboi-web.jpg",
+        direccion: "bavhiboi.vercel.app",
+        url: "https://bavhiboi.vercel.app",
+        codigo: "https://github.com/abruu3/bavhiboi"
+      },
+      {
+        titulo: "Destello",
+        subtitulo: "Tienda online de ropa",
+        descripcion: "Tienda online de una marca de ropa femenina con catálogo por categorías, detalle de prendas con colores y fotos, y bolsa de compras interactiva. Diseño minimalista y 100% responsive.",
+        tecnologias: ["HTML5", "CSS3", "JavaScript", "Vercel"],
+        imagen: "imagenes/destello-web.jpg",
+        direccion: "destello-eight.vercel.app",
+        url: "https://destello-eight.vercel.app/",
+        codigo: "https://github.com/abruu3/destello"
+      }
+    ];
+
+    (function () {
+      const grilla = document.getElementById("web-grid");
+      const menosMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function crear(etiqueta, clase, texto) {
+        const el = document.createElement(etiqueta);
+        if (clase) el.className = clase;
+        if (texto !== undefined) el.textContent = texto;
+        return el;
+      }
+
+      function crearBoton(texto, link, esPrincipal) {
+        const a = crear("a", "web-btn" + (esPrincipal ? " principal" : ""), texto);
+        if (link && link !== "#") {
+          a.href = link;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        } else {
+          a.classList.add("pendiente");
+          a.setAttribute("aria-disabled", "true");
+          a.tabIndex = -1;
+          a.addEventListener("click", function (e) { e.preventDefault(); });
+        }
+        return a;
+      }
+
+      function crearTarjeta(p) {
+        const tarjeta = crear("article", "web-card");
+
+        // Barra de la ventanita
+        const barra = crear("div", "web-barra");
+        barra.appendChild(crear("span", "web-mini-cd"));
+        barra.appendChild(crear("span", "web-direccion", p.direccion || p.titulo));
+        const deco = crear("span", "web-deco");
+        deco.setAttribute("aria-hidden", "true");
+        ["_", "□", "×"].forEach(function (t) { deco.appendChild(crear("span", "", t)); });
+        barra.appendChild(deco);
+        tarjeta.appendChild(barra);
+
+        // Vista previa (captura o pantallita vacía)
+        const vista = crear("div", "web-vista");
+        const vacia = crear("div", "web-vista-vacia");
+        vacia.setAttribute("aria-hidden", "true");
+        vacia.appendChild(crear("b", "", p.titulo));
+        vacia.appendChild(crear("span", "", "vista previa"));
+        vista.appendChild(vacia);
+        if (p.imagen) {
+          const img = document.createElement("img");
+          img.src = p.imagen;
+          img.alt = "Vista previa de " + p.titulo;
+          img.loading = "lazy";
+          img.onerror = function () { img.remove(); };
+          vista.appendChild(img);
+        }
+        tarjeta.appendChild(vista);
+
+        // Texto, etiquetas y botones
+        const info = crear("div", "web-info");
+        info.appendChild(crear("h3", "web-titulo", p.titulo));
+        if (p.subtitulo) info.appendChild(crear("p", "web-subtitulo", p.subtitulo));
+        info.appendChild(crear("p", "web-desc", p.descripcion));
+
+        const tags = crear("ul", "web-tags");
+        (p.tecnologias || []).forEach(function (t) { tags.appendChild(crear("li", "web-tag", t)); });
+        info.appendChild(tags);
+
+        const botones = crear("div", "web-botones");
+        botones.appendChild(crearBoton("Ver web en vivo ↗", p.url, true));
+        botones.appendChild(crearBoton("Ver código", p.codigo, false));
+        info.appendChild(botones);
+
+        tarjeta.appendChild(info);
+        return tarjeta;
+      }
+
+      const tarjetas = PROYECTOS_WEB.map(crearTarjeta);
+      tarjetas.forEach(function (t) { grilla.appendChild(t); });
+
+      // Cada tarjeta aparece suavemente al llegar a ella
+      if (menosMovimiento || !("IntersectionObserver" in window)) {
+        tarjetas.forEach(function (t) { t.classList.add("visible"); });
+      } else {
+        const observador = new IntersectionObserver(function (entradas) {
+          entradas.forEach(function (entrada) {
+            if (entrada.isIntersecting) {
+              entrada.target.classList.add("visible");
+              observador.unobserve(entrada.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        tarjetas.forEach(function (t, i) {
+          t.style.transitionDelay = (i % 2) * 120 + "ms";
+          observador.observe(t);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
